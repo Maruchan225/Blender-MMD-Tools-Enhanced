@@ -133,3 +133,14 @@ dmypy.json
 
 # VSCode
 .vscode/
+
+# Local extension builds and validation files
+*.zip
+*.blend[0-9]*
+/Output/
+/Samples-local/
+/Texture2D/
+/mmd_tools/Texture2D/
+/mmd_tools/*.pmx
+/mmd_tools/*.vmd
+/mmd_tools/*_Test.blend

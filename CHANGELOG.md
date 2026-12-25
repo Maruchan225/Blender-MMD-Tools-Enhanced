@@ -1,3 +1,17 @@
+# Changelog
+
+## 4.5.15 · 2026-12-24 · Unreleased
+
+Maruchan225 adapted MMD Tools 4.5.14 to Blender 5.3, retaining [upstream fixes through b0ba6ae](https://github.com/MMD-Blender/blender_mmd_tools/tree/b0ba6ae12fcf4e827f679f2a858875f0a0a4905a).
+
+- Use the assigned slot for animation curves on bones, shape keys, cameras and lights.
+- Import VMD strips into separate actions and skip empty tracks.
+- Update pose bone visibility and material transparency for PMX imports.
+
+Tested on Windows x64 with Blender 5.3.0, UMA 2.8.2 and MikuMikuRig 5.3.0. The bundled OpenCC 0.1.7 wheel and license come from the upstream package.
+
+## Upstream history
+
 変更履歴
 ========
 
