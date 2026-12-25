@@ -59,7 +59,7 @@ def selectSingleBone(context, armature, bone_name, reset_pose=False):
         p_bone.select = is_target
         if is_target:
             armature.data.bones.active = p_bone.bone
-            p_bone.bone.hide = False
+            p_bone.hide = False
 
 
 __CONVERT_NAME_TO_L_REGEXP = re.compile(r"^(.*)左(.*)$")

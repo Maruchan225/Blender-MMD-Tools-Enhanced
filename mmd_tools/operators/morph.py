@@ -5,6 +5,7 @@ from collections import namedtuple
 from typing import Optional, cast
 
 import bpy
+from ..compat import action_compat
 from mathutils import Quaternion, Vector
 
 from .. import bpyutils, utils
@@ -216,7 +217,7 @@ class RegisterMorph(bpy.types.Operator):
 
                 if key.animation_data and key.animation_data.action:
                     data_path = f'key_blocks["{s.name}"].value'
-                    fcurve = next((fc for fc in key.animation_data.action.fcurves if fc.data_path == data_path), None)
+                    fcurve = next((fc for fc in action_compat.assigned_fcurves(key.animation_data) if fc.data_path == data_path), None)
 
                     if fcurve:
                         curve_val = fcurve.evaluate(frame)

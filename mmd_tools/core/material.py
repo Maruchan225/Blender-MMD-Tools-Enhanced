@@ -396,8 +396,8 @@ class FnMaterial:
             return
         mat = self.material
         mmd_mat = mat.mmd_material
-        if hasattr(mat, "blend_method"):
-            mat.blend_method = "HASHED"  # 'BLEND'
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "DITHERED"
             # mat.show_transparent_back = False
         elif hasattr(mat, "transparency_method"):
             mat.use_transparency = True

@@ -378,54 +378,39 @@ class VMDImporter:
 
         return _ConverterWrap
 
-    def __assign_action(self, target: Union[bpy.types.ID, HasAnimationData], action: bpy.types.Action):
+    def __assign_action(self, target: Union[bpy.types.ID, HasAnimationData], action: bpy.types.Action, channelbag):
         if target.animation_data is None:
             target.animation_data_create()
 
         if not self.__use_nla:
-            if target.animation_data.action:
-                return target.animation_data.action
-            action_compat.assign_action_to_datablock(target, action)
+            action_compat.assign_action_to_datablock(target, action, channelbag.slot)
         else:
+            if not channelbag.fcurves:
+                bpy.data.actions.remove(action)
+                return None
             frame_current = bpy.context.scene.frame_current
             target_track: bpy.types.NlaTrack = target.animation_data.nla_tracks.new()
             target_track.name = action.name
             target_strip = target_track.strips.new(action.name, frame_current, action)
+            target_strip.action_slot = channelbag.slot
             target_strip.blend_type = "COMBINE"
 
         return action
 
     def __get_or_create_action(self, target, action_name):
         """Get existing action or create a new one depending on settings."""
-        # Handle different target types to find the correct animation_data
-        if hasattr(target, "data") and hasattr(target.data, "shape_keys") and target.data.shape_keys:
-            animation_data = target.data.shape_keys.animation_data
+        animation_data = target.animation_data
+        if not self.__use_nla and animation_data and animation_data.action:
+            action = animation_data.action
         else:
-            animation_data = getattr(target, "animation_data", None)
+            action = bpy.data.actions.new(name=action_name)
+        return action, action_compat.new_channelbag(action, target)
 
-        if animation_data and animation_data.action:
-            return animation_data.action
-
-        return bpy.data.actions.new(name=action_name)
-
-    def __get_or_create_fcurve(self, action, data_path, index, action_group_name="", id_type="OBJECT"):
-        """Get existing F-Curve or create a new one."""
-        fcurve = action.fcurves.find(data_path, index=index)
-
-        if fcurve is None:
-            fcurve = action_compat.new_fcurve(action, data_path, index=index, group_name=action_group_name, id_type=id_type)
-        # Ensure F-Curve belongs to the correct action group
-        elif action_group_name and (fcurve.group is None or fcurve.group.name != action_group_name):
-            # Find or create the action group
-            group = None
-            for g in action.groups:
-                if g.name == action_group_name:
-                    group = g
-                    break
-            if group is None:
-                group = action.groups.new(action_group_name)
-            fcurve.group = group
-
+    @staticmethod
+    def __get_or_create_fcurve(channelbag, data_path, index, action_group_name=""):
+        fcurve = channelbag.fcurves.ensure(data_path, index=index, group_name=action_group_name)
+        if action_group_name and (fcurve.group is None or fcurve.group.name != action_group_name):
+            fcurve.group = channelbag.groups.get(action_group_name) or channelbag.groups.new(action_group_name)
         return fcurve
 
     def __assignToArmature(self, armObj, action_name=None):
@@ -435,7 +420,7 @@ class VMDImporter:
             return
 
         action_name = action_name or armObj.name
-        action = self.__get_or_create_action(armObj, action_name)
+        action, action_bag = self.__get_or_create_action(armObj, action_name)
 
         extra_frame = 1 if self.__frame_margin > 0 else 0
 
@@ -476,10 +461,10 @@ class VMDImporter:
             default_values = tuple(bone.location) + tuple(bone_rotation)
             data_path = f'pose.bones["{bone.name}"].location'
             for axis_i in range(3):
-                fcurves[axis_i] = self.__get_or_create_fcurve(action, data_path, axis_i, bone.name)
+                fcurves[axis_i] = self.__get_or_create_fcurve(action_bag, data_path, axis_i, bone.name)
             data_path = f'pose.bones["{bone.name}"].{data_path_rot}'
             for axis_i in range(len(bone_rotation)):
-                fcurves[3 + axis_i] = self.__get_or_create_fcurve(action, data_path, axis_i, bone.name)
+                fcurves[3 + axis_i] = self.__get_or_create_fcurve(action_bag, data_path, axis_i, bone.name)
 
             for i in range(len(default_values)):
                 c = fcurves[i]
@@ -547,7 +532,7 @@ class VMDImporter:
                         self.__setInterpolation(interp[idx : idx + 16 : 4], prev_kp, kp)
                 prev_kps = curr_kps
 
-        for fcurve in action.fcurves:
+        for fcurve in action_bag.fcurves:
             fcurve.update()  # After keyframe_points.add(), call update() to sort and remove duplicate keyframes
             self.__fixFcurveHandles(fcurve)
 
@@ -563,9 +548,9 @@ class VMDImporter:
                     if not bone:
                         continue
 
-                    self.__keyframe_insert(action.fcurves, f'pose.bones["{bone.name}"].mmd_ik_toggle', frame, enable)
+                    self.__keyframe_insert(action_bag.fcurves, f'pose.bones["{bone.name}"].mmd_ik_toggle', frame, enable)
 
-        self.__assign_action(armObj, action)
+        self.__assign_action(armObj, action, action_bag)
 
         # Ensure IK toggle state is set based on the first frame of VMD animation
         if len(propertyAnim) > 0:
@@ -590,7 +575,7 @@ class VMDImporter:
             return
 
         action_name = action_name or meshObj.name
-        action = self.__get_or_create_action(meshObj.data.shape_keys, action_name)
+        action, action_bag = self.__get_or_create_action(meshObj.data.shape_keys, action_name)
 
         mirror_map = _MirrorMapper(meshObj.data.shape_keys.key_blocks) if self.__mirror else {}
         shapeKeyDict = {k: mirror_map.get(k, v) for k, v in meshObj.data.shape_keys.key_blocks.items()}
@@ -619,7 +604,7 @@ class VMDImporter:
             logging.info("(mesh) frames:%5d  name: %s", len(keyFrames), name)
             shapeKey = shapeKeyDict[name]
             data_path = f'key_blocks["{shapeKey.name}"].value'
-            fcurve = self.__get_or_create_fcurve(action, data_path, 0, id_type="KEY")
+            fcurve = self.__get_or_create_fcurve(action_bag, data_path, 0)
 
             original_count = len(fcurve.keyframe_points)
             fcurve.keyframe_points.add(len(keyFrames))
@@ -635,7 +620,7 @@ class VMDImporter:
 
             fcurve.update()
 
-        self.__assign_action(meshObj.data.shape_keys, action)
+        self.__assign_action(meshObj.data.shape_keys, action, action_bag)
 
     def __assignToRoot(self, rootObj, action_name=None):
         propertyAnim = self.__vmdFile.propertyAnimation
@@ -644,13 +629,13 @@ class VMDImporter:
             return
 
         action_name = action_name or rootObj.name
-        action = self.__get_or_create_action(rootObj, action_name)
+        action, action_bag = self.__get_or_create_action(rootObj, action_name)
 
         logging.debug("(Display) list(frame, show): %s", [(keyFrame.frame_number, bool(keyFrame.visible)) for keyFrame in propertyAnim])
         for keyFrame in propertyAnim:
-            self.__keyframe_insert(action.fcurves, "mmd_root.show_meshes", keyFrame.frame_number + self.__frame_start + self.__frame_margin, float(keyFrame.visible))
+            self.__keyframe_insert(action_bag.fcurves, "mmd_root.show_meshes", keyFrame.frame_number + self.__frame_start + self.__frame_margin, float(keyFrame.visible))
 
-        self.__assign_action(rootObj, action)
+        self.__assign_action(rootObj, action, action_bag)
 
     @staticmethod
     def detectCameraChange(fcurve):
@@ -674,8 +659,8 @@ class VMDImporter:
             return
 
         action_name = action_name or mmdCamera.name
-        parent_action = self.__get_or_create_action(mmdCamera, action_name)
-        distance_action = self.__get_or_create_action(cameraObj, action_name + "_dis")
+        parent_action, parent_action_bag = self.__get_or_create_action(mmdCamera, action_name)
+        distance_action, distance_action_bag = self.__get_or_create_action(cameraObj, action_name + "_dis")
 
         def _identity(i):
             return i
@@ -684,11 +669,11 @@ class VMDImporter:
         if self.__mirror:
             _loc, _rot = _MirrorMapper.get_location, _MirrorMapper.get_rotation3
 
-        fcurves = [self.__get_or_create_fcurve(parent_action, "location", i) for i in range(3)]  # x, y, z
-        fcurves.extend(self.__get_or_create_fcurve(parent_action, "rotation_euler", i) for i in range(3))  # rx, ry, rz
-        fcurves.append(self.__get_or_create_fcurve(parent_action, "mmd_camera.angle", 0))  # fov
-        fcurves.append(self.__get_or_create_fcurve(parent_action, "mmd_camera.is_perspective", 0))  # persp
-        fcurves.append(self.__get_or_create_fcurve(distance_action, "location", 1))  # dis
+        fcurves = [self.__get_or_create_fcurve(parent_action_bag, "location", i) for i in range(3)]  # x, y, z
+        fcurves.extend(self.__get_or_create_fcurve(parent_action_bag, "rotation_euler", i) for i in range(3))  # rx, ry, rz
+        fcurves.append(self.__get_or_create_fcurve(parent_action_bag, "mmd_camera.angle", 0))  # fov
+        fcurves.append(self.__get_or_create_fcurve(parent_action_bag, "mmd_camera.is_perspective", 0))  # persp
+        fcurves.append(self.__get_or_create_fcurve(distance_action_bag, "location", 1))  # dis
 
         new_keyframe_iterators = []
         for c in fcurves:
@@ -722,8 +707,8 @@ class VMDImporter:
             if self.__detect_camera_changes:
                 self.detectCameraChange(fcurve)
 
-        self.__assign_action(mmdCamera, parent_action)
-        self.__assign_action(cameraObj, distance_action)
+        self.__assign_action(mmdCamera, parent_action, parent_action_bag)
+        self.__assign_action(cameraObj, distance_action, distance_action_bag)
 
     @staticmethod
     def detectLightChange(fcurve):
@@ -748,8 +733,8 @@ class VMDImporter:
             return
 
         action_name = action_name or mmdLight.name
-        color_action = self.__get_or_create_action(lightObj.data, action_name + "_color")
-        location_action = self.__get_or_create_action(lightObj, action_name + "_loc")
+        color_action, color_action_bag = self.__get_or_create_action(lightObj.data, action_name + "_color")
+        location_action, location_action_bag = self.__get_or_create_action(lightObj, action_name + "_loc")
 
         def _identity(i):
             return i
@@ -757,15 +742,15 @@ class VMDImporter:
         _loc = _MirrorMapper.get_location if self.__mirror else _identity
         for keyFrame in lightAnim:
             frame = keyFrame.frame_number + self.__frame_start + self.__frame_margin
-            self.__keyframe_insert(color_action.fcurves, "color", frame, Vector(keyFrame.color))
-            self.__keyframe_insert(location_action.fcurves, "location", frame, Vector(_loc(keyFrame.direction)).xzy * -1)
+            self.__keyframe_insert(color_action_bag.fcurves, "color", frame, Vector(keyFrame.color))
+            self.__keyframe_insert(location_action_bag.fcurves, "location", frame, Vector(_loc(keyFrame.direction)).xzy * -1)
 
         if self.__detect_light_changes:
-            for fcurve in location_action.fcurves:
+            for fcurve in location_action_bag.fcurves:
                 self.detectLightChange(fcurve)
 
-        self.__assign_action(lightObj.data, color_action)
-        self.__assign_action(lightObj, location_action)
+        self.__assign_action(lightObj.data, color_action, color_action_bag)
+        self.__assign_action(lightObj, location_action, location_action_bag)
 
     def assign(self, obj, action_name=None):
         if obj is None:

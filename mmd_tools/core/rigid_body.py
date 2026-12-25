@@ -67,7 +67,7 @@ class RigidBodyMaterial:
             mat.specular_intensity = 0
             if len(mat.diffuse_color) > 3:
                 mat.diffuse_color[3] = 0.5
-            mat.blend_method = "BLEND"
+            mat.surface_render_method = "BLENDED"
             if hasattr(mat, "shadow_method"):
                 mat.shadow_method = "NONE"
             mat.use_backface_culling = True

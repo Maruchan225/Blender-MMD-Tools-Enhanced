@@ -68,15 +68,11 @@ class VPDImporter:
 
                 data_path = f'pose.bones["{bone.name}"].location'
                 for axis_i in range(3):
-                    fcurves[axis_i] = action.fcurves.find(data_path, index=axis_i)
-                    if fcurves[axis_i] is None:
-                        fcurves[axis_i] = action.fcurves.new(data_path=data_path, index=axis_i, action_group=bone.name)
+                    fcurves[axis_i] = action.fcurve_ensure_for_datablock(armObj, data_path, index=axis_i, group_name=bone.name)
 
                 data_path = f'pose.bones["{bone.name}"].{data_path_rot}'
                 for axis_i in range(len(bone_rotation)):
-                    fcurves[3 + axis_i] = action.fcurves.find(data_path, index=axis_i)
-                    if fcurves[3 + axis_i] is None:
-                        fcurves[3 + axis_i] = action.fcurves.new(data_path=data_path, index=axis_i, action_group=bone.name)
+                    fcurves[3 + axis_i] = action.fcurve_ensure_for_datablock(armObj, data_path, index=axis_i, group_name=bone.name)
 
                 for axis_i in range(3):
                     fcurves[axis_i].keyframe_points.insert(current_frame, bone.location[axis_i])
@@ -127,9 +123,7 @@ class VPDImporter:
 
             # Create or get FCurve
             data_path = f'key_blocks["{shape_key.name}"].value'
-            fcurve = action.fcurves.find(data_path)
-            if fcurve is None:
-                fcurve = action.fcurves.new(data_path=data_path)
+            fcurve = action.fcurve_ensure_for_datablock(meshObj.data.shape_keys, data_path)
 
             # Add keyframe
             fcurve.keyframe_points.insert(current_frame, m.weight)

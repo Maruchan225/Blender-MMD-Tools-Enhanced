@@ -1,13 +1,13 @@
 schema_version = "1.0.0"
 
 id = "mmd_tools"
-version = "4.5.14"
+version = "4.5.15"
 name = "MMD Tools"
 tagline = "Utility tools for MMD model editing"
-maintainer = "UuuNyaa <uuunyaa@gmail.com>"
+maintainer = "Maruchan225"
 type = "add-on"
 
-website = "https://mmd-blender.fandom.com/wiki/MMD_Tools"
+website = "https://github.com/Maruchan225/Blender-MMD-Tools-Enhanced"
 
 # Optional list defined by Blender and server, see:
 # https://docs.blender.org/manual/en/dev/advanced/extensions/tags.html
@@ -20,7 +20,7 @@ tags = [
   "Physics",
 ]
 
-blender_version_min = "4.2.0"
+blender_version_min = "5.3.0"
 
 # Bundled Python dependencies, packaged as wheels:
 # https://docs.blender.org/manual/en/latest/advanced/extensions/python_wheels.html
@@ -50,4 +50,4 @@ files = "Import/export PMX/PMD/VMD/VPD from/to disk"
 # Optional: build settings.
 # https://docs.blender.org/manual/en/dev/advanced/extensions/command_line_arguments.html#command-line-args-extension-build
 [build]
-paths_exclude_pattern = ["__pycache__/", ".vscode/", ".venv/"]
+paths_exclude_pattern = ["__pycache__/", ".vscode/", ".venv/", "/typings/", "*.pyc", "*.zip", "*.blend[0-9]*"]

@@ -14,7 +14,6 @@ from mathutils import Matrix, Vector
 
 from ... import bpyutils, utils
 from ...bpyutils import FnContext, FnObject
-from ...compat.versions import IS_BLENDER_50_UP
 from ...operators.misc import MoveObject
 from .. import pmx
 from ..bone import FnBone
@@ -416,10 +415,7 @@ class PMXImporter:
             elif b_bone.name in specialTipBones:
                 mmd_bone.is_tip = True
 
-            if IS_BLENDER_50_UP:
-                b_bone.hide = not pmx_bone.visible  # or mmd_bone.is_tip
-            else:
-                b_bone.bone.hide = not pmx_bone.visible  # or mmd_bone.is_tip
+            b_bone.hide = not pmx_bone.visible  # or mmd_bone.is_tip
 
             if not pmx_bone.isRotatable:
                 b_bone.lock_rotation = [True, True, True]
@@ -695,7 +691,7 @@ class PMXImporter:
                 check[verts] = mi
             elif check[verts] < mi:
                 logging.debug(" >> fix blend method of material: %s", materials[mi].name)
-                materials[mi].blend_method = "BLEND"
+                materials[mi].surface_render_method = "BLENDED"
                 materials[mi].show_transparent_back = False
                 mi_skip = mi
 
