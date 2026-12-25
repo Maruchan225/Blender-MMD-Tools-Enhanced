@@ -10,9 +10,8 @@ Unofficial fork of [MMD Tools](https://github.com/MMD-Blender/blender_mmd_tools)
 
 ## Installation
 
-1. Clone this fork and open the `mmd_tools` directory.
-2. Run `blender --command extension build`.
-3. Install the generated ZIP via **Preferences → Add-ons → Install from Disk**.
+1. Download [mmd_tools-4.5.15.zip](https://github.com/Maruchan225/Blender-MMD-Tools-Enhanced/releases/download/blender-5.3-4.5.15/mmd_tools-4.5.15.zip).
+2. Install the ZIP via **Preferences → Add-ons → Install from Disk**.
 
 For character controllers, install [UMA](https://github.com/Maruchan225/Blender-Uma-Addon-Enhanced#installation) and [MikuMikuRig](https://github.com/Maruchan225/MikuMikuRig-Enhanced#installation) separately.
 

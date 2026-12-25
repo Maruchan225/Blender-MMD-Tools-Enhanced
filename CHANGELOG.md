@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.5.15 · 2026-12-24 · Unreleased
+## 4.5.15 · 2026-12-24
 
 Maruchan225 adapted MMD Tools 4.5.14 to Blender 5.3, retaining [upstream fixes through b0ba6ae](https://github.com/MMD-Blender/blender_mmd_tools/tree/b0ba6ae12fcf4e827f679f2a858875f0a0a4905a).
 
