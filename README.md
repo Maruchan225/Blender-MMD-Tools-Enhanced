@@ -19,4 +19,6 @@ For character controllers, install [UMA](https://github.com/Maruchan225/Blender-
 
 Created by sugiany and maintained upstream by the [MMD & Blender contributors](CONTRIBUTORS.md). Fork maintained by [Maruchan225](https://github.com/Maruchan225).
 
+Development assisted by OpenAI Codex.
+
 [Original documentation](https://github.com/MMD-Blender/blender_mmd_tools#readme) | [Changelog](CHANGELOG.md) | [License](LICENSE)
