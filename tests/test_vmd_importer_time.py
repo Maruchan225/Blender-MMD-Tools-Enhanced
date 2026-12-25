@@ -6,6 +6,7 @@ import time
 import unittest
 
 import bpy
+from bl_ext.blender_org.mmd_tools.compat import action_compat
 from bl_ext.blender_org.mmd_tools.core.vmd.importer import VMDImporter
 
 # Test file path configuration
@@ -84,9 +85,9 @@ class TestVmdImportTime(unittest.TestCase):
         """Count animation fcurves of object"""
         if obj_type == "mesh" and obj.data.shape_keys and obj.data.shape_keys.animation_data:
             action = obj.data.shape_keys.animation_data.action
-            return len(action.fcurves) if action else 0
+            return len(action_compat.assigned_fcurves(obj.data.shape_keys.animation_data)) if action else 0
         if obj.animation_data and obj.animation_data.action:
-            return len(obj.animation_data.action.fcurves)
+            return len(action_compat.assigned_fcurves(obj.animation_data))
         return 0
 
     def assign_vmd_to_object(self, importer, target_obj, obj_type, obj_name):

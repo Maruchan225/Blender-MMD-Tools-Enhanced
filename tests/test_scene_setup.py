@@ -6,6 +6,7 @@ import os
 import unittest
 
 import bpy
+from bpy_extras.anim_utils import action_ensure_channelbag_for_slot
 from bl_ext.blender_org.mmd_tools import auto_scene_setup
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -218,7 +219,8 @@ class TestSceneSetup(unittest.TestCase):
         action.frame_range = (10.0, 90.0)
 
         # Add some keyframes to test False state behavior
-        fcurve = action.fcurves.new(data_path="location", index=0)
+        slot = action.slots.new(id_type="OBJECT", name="Target")
+        fcurve = action_ensure_channelbag_for_slot(action, slot).fcurves.new(data_path="location", index=0)
         fcurve.keyframe_points.add(2)
         fcurve.keyframe_points[0].co = (5.0, 0.0)  # keyframe at frame 5
         fcurve.keyframe_points[1].co = (95.0, 1.0)  # keyframe at frame 95
@@ -278,7 +280,8 @@ class TestSceneSetup(unittest.TestCase):
 
         # Action with keyframes
         keyed_action = bpy.data.actions.new(name="KeyedAction")
-        fcurve = keyed_action.fcurves.new(data_path="location", index=0)
+        slot = keyed_action.slots.new(id_type="OBJECT", name="Target")
+        fcurve = action_ensure_channelbag_for_slot(keyed_action, slot).fcurves.new(data_path="location", index=0)
         fcurve.keyframe_points.add(2)
         fcurve.keyframe_points[0].co = (60.0, 0.0)
         fcurve.keyframe_points[1].co = (120.0, 1.0)

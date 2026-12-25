@@ -7,6 +7,7 @@ import shutil
 import unittest
 
 import bpy
+from bl_ext.blender_org.mmd_tools.compat import action_compat
 from bl_ext.blender_org.mmd_tools.core.model import Model
 from bl_ext.blender_org.mmd_tools.core.vmd.importer import BoneConverter, BoneConverterPoseMode, RenamedBoneMapper, VMDImporter, _FnBezier, _MirrorMapper
 from mathutils import Quaternion, Vector
@@ -202,21 +203,22 @@ class TestVMDImporter(unittest.TestCase):
 
         if obj.animation_data.action is None:
             action = bpy.data.actions.new(name=f"{obj.name}Action")
-            obj.animation_data.action = action
         else:
             action = obj.animation_data.action
 
+        bag = action_compat.new_channelbag(action, obj)
+        action_compat.assign_action_to_datablock(obj, action, bag.slot)
         if isinstance(keyframe_values[0], (list, tuple, Vector, Quaternion)):
             for i in range(len(keyframe_values[0])):
-                fcurve = action.fcurves.new(data_path=property_path, index=i)
+                fcurve = bag.fcurves.new(data_path=property_path, index=i)
                 for frame, value in zip(frames, keyframe_values, strict=False):
                     fcurve.keyframe_points.insert(frame, value[i])
         else:
-            fcurve = action.fcurves.new(data_path=property_path)
+            fcurve = bag.fcurves.new(data_path=property_path)
             for frame, value in zip(frames, keyframe_values, strict=False):
                 fcurve.keyframe_points.insert(frame, value)
 
-        for fcurve in action.fcurves:
+        for fcurve in bag.fcurves:
             fcurve.update()
 
         return action
@@ -429,8 +431,7 @@ class TestVMDImporter(unittest.TestCase):
 
         if obj_type == "armature":
             if target_obj.animation_data and target_obj.animation_data.action:
-                action = target_obj.animation_data.action
-                results["fcurves"] = len(action.fcurves)
+                results["fcurves"] = len(action_compat.assigned_fcurves(target_obj.animation_data))
                 results["animation_detected"] = self._test_bone_animation(target_obj)
 
                 # Show bone matching info
@@ -446,7 +447,7 @@ class TestVMDImporter(unittest.TestCase):
             if target_obj.data.shape_keys and target_obj.data.shape_keys.animation_data:
                 action = target_obj.data.shape_keys.animation_data.action
                 if action:
-                    results["fcurves"] = len(action.fcurves)
+                    results["fcurves"] = len(action_compat.assigned_fcurves(target_obj.data.shape_keys.animation_data))
                     results["animation_detected"] = self._test_shape_key_animation(target_obj)
 
                     # Show shape key matching info
@@ -458,14 +459,12 @@ class TestVMDImporter(unittest.TestCase):
 
         elif obj_type == "camera":
             if target_obj.animation_data and target_obj.animation_data.action:
-                action = target_obj.animation_data.action
-                results["fcurves"] = len(action.fcurves)
+                results["fcurves"] = len(action_compat.assigned_fcurves(target_obj.animation_data))
                 results["animation_detected"] = self._test_camera_animation(target_obj)
 
         elif obj_type == "light":
             if target_obj.animation_data and target_obj.animation_data.action:
-                action = target_obj.animation_data.action
-                results["fcurves"] = len(action.fcurves)
+                results["fcurves"] = len(action_compat.assigned_fcurves(target_obj.animation_data))
                 results["animation_detected"] = self._test_light_animation(target_obj)
 
         # Restore frame

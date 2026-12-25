@@ -17,7 +17,7 @@ jobs:
         run: |
           declare -A tag_prefix_to_blender_version=(
             ["v2"]="bl3.6"
-            ["v4"]="bl4.2"
+            ["v4"]="bl5.3"
           )
           blender_version=${tag_prefix_to_blender_version[${GITHUB_REF_NAME%%.*}]}
           if [ -z "$blender_version" ]; then

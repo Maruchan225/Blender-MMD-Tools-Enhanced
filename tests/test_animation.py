@@ -94,6 +94,27 @@ class TestAnimation(unittest.TestCase):
 
         return action1, action2, action3
 
+    def test_shared_action_keeps_object_curves_separate(self):
+        self.__enable_mmd_tools()
+        from bl_ext.blender_org.mmd_tools.compat import action_compat
+
+        action = bpy.data.actions.new("Shared motion")
+        for index in range(2):
+            obj = bpy.data.objects.new(f"Target {index}", None)
+            bpy.context.scene.collection.objects.link(obj)
+            bag = action_compat.new_channelbag(action, obj)
+            curve = bag.fcurves.new("location", index=0)
+            curve.keyframe_points.insert(1, 10 + index)
+            action_compat.assign_action_to_datablock(obj, action, bag.slot)
+
+        for index in range(2):
+            obj = bpy.data.objects[f"Target {index}"]
+            curves = action_compat.assigned_fcurves(obj.animation_data)
+            self.assertEqual(len(curves), 1)
+            self.assertEqual(curves[0].evaluate(1), 10 + index)
+            self.assertEqual(action_compat.new_channelbag(action, obj).slot, obj.animation_data.action_slot)
+        self.assertEqual(len(action.slots), 2)
+
     def test_set_frame_range_with_test_actions(self):
         """Test SetFrameRange operator with manually created test actions"""
         self.__enable_mmd_tools()

@@ -7,6 +7,7 @@ import shutil
 import unittest
 
 import bpy
+from bl_ext.blender_org.mmd_tools.compat import action_compat
 from bl_ext.blender_org.mmd_tools.core.model import Model
 from bl_ext.blender_org.mmd_tools.core.vpd.exporter import VPDExporter
 from mathutils import Quaternion, Vector
@@ -140,7 +141,7 @@ class TestVPDExporter(unittest.TestCase):
         # Create action for pose library if it doesn't exist
         if not armature.animation_data.action:
             action = bpy.data.actions.new(name="PoseLibrary")
-            armature.animation_data.action = action
+            action_compat.assign_action_to_datablock(armature, action)
         else:
             action = armature.animation_data.action
 
@@ -438,11 +439,10 @@ class TestVPDExporter(unittest.TestCase):
                         # Create an action if needed
                         if armature.animation_data.action is None:
                             action = bpy.data.actions.new(name="PoseLib")
-                            armature.animation_data.action = action
+                            action_compat.assign_action_to_datablock(armature, action)
 
                         # Add some keyframes if none exist
-                        action = armature.animation_data.action
-                        if not action.fcurves:
+                        if not action_compat.assigned_fcurves(armature.animation_data):
                             # Enter pose mode
                             bpy.ops.object.select_all(action="DESELECT")
                             armature.select_set(True)

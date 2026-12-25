@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        blender_version: ["5.2", "4.5", "4.2"]
+        blender_version: ["5.3"]
 
     steps:
       - name: Checkout
